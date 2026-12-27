@@ -21,33 +21,80 @@
 </header>
 
 <main>
-  <section id="start" class="start">
-    <div class="intro">
-      <h1 data-t="h1"></h1>
-      <p class="lead" data-t="lead"></p>
-    </div>
-    <div class="load">
-      <label class="drop" id="drop">
-        <input type="file" id="file" accept=".csv,.zip,text/csv,application/zip">
-        <span class="drop-in">
-          <strong data-t="dropTitle"></strong>
-          <span data-t="dropText"></span>
-        </span>
-      </label>
-      <p id="status" class="status" role="status"></p>
+  <div class="scene">
+    <svg class="ridges" viewBox="0 0 1200 300" preserveAspectRatio="none" aria-hidden="true">
+      <path class="far" d="M0 300V150L70 118 130 140 215 72 262 104 330 58 398 122 470 96 545 142 640 88 704 116 790 40 846 84 905 52 985 118 1060 84 1130 126 1200 98V300Z"/>
+      <path class="near" d="M0 300V196L85 160 150 184 240 128 318 176 410 150 500 200 596 162 690 206 780 134 868 178 950 120 1046 182 1120 156 1200 190V300Z"/>
+      <path id="ridgeFront" class="front" d=""/>
+    </svg>
+
+    <section id="start" class="stage">
+      <div class="left">
+        <h1 data-t="h1"></h1>
+        <p class="lead" data-t="lead"></p>
+      </div>
+      <div class="right">
+        <div class="post">
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept=".csv,.zip,text/csv,application/zip">
+            <span class="drop-in"><strong data-t="dropTitle"></strong><span data-t="dropText"></span></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section id="planner" class="stage" hidden>
+      <form id="form" class="left" autocomplete="off">
+        <h1 data-t="planTitle"></h1>
+        <div class="fields">
+          <label class="field"><span data-t="dist"></span>
+            <span class="box"><input id="km" type="text" inputmode="decimal" maxlength="6"><span class="unit">km</span></span></label>
+          <label class="field"><span data-t="climb"></span>
+            <span class="box"><input id="hm" type="text" inputmode="numeric" maxlength="6"><span class="unit" data-t="hmUnit"></span></span></label>
+          <label class="field wide"><span data-t="with"></span><select id="pick"></select></label>
+        </div>
+      </form>
+      <div class="right" aria-live="polite">
+        <div class="post">
+          <div class="sign big"><div class="face"><span class="lbl" id="lblGross"></span><span class="time" id="gross"></span></div></div>
+          <div class="sign"><div class="face"><span class="lbl" id="lblNet"></span><span class="time" id="net"></span></div></div>
+          <div class="sign plate"><div class="face"><span class="lbl" data-t="pause"></span><span class="time" id="pause"></span></div></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="ground" id="startGround">
+    <div class="wrap two">
+      <div>
+        <h2 data-t="howTitle"></h2>
+        <ol><li data-t="how1"></li><li data-t="how2"></li><li data-t="how3"></li></ol>
+      </div>
       <p class="private" data-t="private"></p>
     </div>
-    <div class="howto">
-      <h2 data-t="howTitle"></h2>
-      <ol>
-        <li data-t="how1"></li>
-        <li data-t="how2"></li>
-        <li data-t="how3"></li>
-      </ol>
-    </div>
-  </section>
+  </div>
 
-  <section id="mapping" class="mapping" hidden>
+  <div class="ground" id="planGround">
+    <div class="wrap tune">
+      <fieldset><legend data-t="tempo"></legend><div class="segs" id="tempoSeg"></div><p class="hint" id="tempoNote"></p></fieldset>
+      <fieldset id="brkBox"><legend data-t="breaks"></legend><div class="segs" id="brkSeg"></div>
+        <label class="own" id="ownBox" hidden><span data-t="bOwnLabel"></span><input id="ownMin" type="text" inputmode="numeric" maxlength="4" value="30"></label>
+        <p class="hint" id="brkNote"></p></fieldset>
+      <div id="footBox" hidden>
+        <label class="slide" for="footPause"><span data-t="footPause"></span><output id="footOut"></output></label>
+        <input type="range" id="footPause" min="0" max="40" step="1">
+        <p class="hint" data-t="footNote"></p>
+      </div>
+      <div class="when">
+        <label for="startAt" data-t="startAt"></label><input type="time" id="startAt" value="08:00">
+        <p class="hint" id="arrive"></p>
+      </div>
+    </div>
+  </div>
+
+  <p id="status" class="status wrap" role="status"></p>
+
+  <section id="mapping" class="wrap mapping" hidden>
     <h1 data-t="mapTitle"></h1>
     <p class="lead" data-t="mapLead"></p>
     <h2 data-t="mapCols"></h2>
@@ -57,59 +104,62 @@
     <p><button type="button" class="btn" id="mapGo" data-t="mapGo"></button></p>
   </section>
 
-  <section id="planner" class="planner" hidden>
-    <form id="form" class="plan" autocomplete="off">
-      <h1 data-t="planTitle"></h1>
-      <div class="nums">
-        <label class="numfield"><span data-t="dist"></span>
-          <span class="box"><input id="km" type="text" inputmode="decimal" maxlength="6"><span class="unit">km</span></span></label>
-        <label class="numfield"><span data-t="climb"></span>
-          <span class="box"><input id="hm" type="text" inputmode="numeric" maxlength="6"><span class="unit" data-t="hmUnit"></span></span></label>
-      </div>
-      <div id="picks"></div>
-      <p id="few" class="note"></p>
-    </form>
-
-    <div class="result" aria-live="polite">
-      <div class="post" id="post">
-        <div class="sign big"><div class="face"><span class="lbl" id="lblGross"></span><span class="time" id="gross"></span></div></div>
-        <div class="sign"><div class="face"><span class="lbl" id="lblNet"></span><span class="time" id="net"></span></div></div>
-        <div class="sign plate"><div class="face"><span class="lbl" data-t="pause"></span><span class="time" id="pause"></span></div></div>
-      </div>
-      <p id="range" class="range"></p>
-      <p id="warn" class="warn" hidden></p>
-      <div id="footBox" class="foot" hidden>
-        <label for="footPause"><span data-t="footPause"></span> <output id="footOut"></output></label>
-        <input type="range" id="footPause" min="0" max="40" step="1">
-        <p class="note" data-t="footNote"></p>
+  <div class="wrap more" id="more">
+    <p id="warn" class="warn" hidden></p>
+    <div id="details">
+      <section class="sure">
+        <h2 data-t="sureTitle"></h2>
+        <ul class="bands">
+          <li><i class="k-mid"></i><span data-t="midLbl"></span><b id="midTxt"></b></li>
+          <li><i class="k-half"></i><span data-t="halfLbl"></span><b id="halfTxt"></b></li>
+          <li><i class="k-most"></i><span data-t="mostLbl"></span><b id="mostTxt"></b></li>
+        </ul>
+        <div class="plot" id="plot">
+          <div class="dots" id="dots"></div>
+          <div class="track"><span class="b-most" id="bandMost"></span><span class="b-half" id="bandHalf"></span><span class="b-mid" id="mid"></span></div>
+          <div class="axis" id="axis"></div>
+        </div>
+        <p class="note readout" id="readout"></p>
+      </section>
+      <div class="pair">
+        <section>
+          <h2 data-t="splitTitle"></h2>
+          <div class="bar" id="splitBar" aria-hidden="true"></div>
+          <ul class="key" id="splitKey"></ul>
+        </section>
+        <section>
+          <h2 data-t="factTitle"></h2>
+          <dl class="facts" id="facts"></dl>
+        </section>
       </div>
     </div>
-
-    <div class="similar">
+    <section id="similar">
       <h2 data-t="simTitle"></h2>
       <div class="scroll"><table>
-        <thead><tr><th data-t="thTour"></th><th data-t="thDate"></th><th class="r">km</th><th class="r" data-t="hmUnit"></th><th class="r" id="thNet"></th><th class="r" data-t="thGross"></th></tr></thead>
+        <thead><tr><th data-t="thTour"></th><th data-t="thDate"></th><th class="r">km</th><th class="r" data-t="hmUnit"></th><th class="r" id="thNet"></th><th class="r" data-t="thGross"></th><th class="r" data-t="thScaled"></th></tr></thead>
         <tbody id="simBody"></tbody>
       </table></div>
+      <div id="hitBox"><h3 data-t="hitTitle"></h3><p id="hit"></p></div>
+    </section>
+    <div class="pair">
+      <section>
+        <h2 data-t="dataTitle"></h2>
+        <p id="used"></p>
+        <ul id="skipped"></ul>
+        <p id="few" class="note"></p>
+        <label class="check"><input type="checkbox" id="keep"> <span data-t="keep"></span></label>
+        <p class="note" data-t="keepNote"></p>
+        <p><button type="button" class="btn quiet" id="reset" data-t="reset"></button></p>
+      </section>
+      <section>
+        <h2 data-t="methodTitle"></h2>
+        <p data-t="method1"></p><p data-t="method2"></p><p data-t="method3"></p>
+      </section>
     </div>
-
-    <div class="data">
-      <h2 data-t="dataTitle"></h2>
-      <p id="used"></p>
-      <ul id="skipped"></ul>
-      <label class="check"><input type="checkbox" id="keep"> <span data-t="keep"></span></label>
-      <p class="note" data-t="keepNote"></p>
-      <p><button type="button" class="btn quiet" id="reset" data-t="reset"></button></p>
-    </div>
-
-    <details class="method">
-      <summary data-t="methodTitle"></summary>
-      <p data-t="method1"></p><p data-t="method2"></p><p data-t="method3"></p>
-    </details>
-  </section>
+  </div>
 </main>
 
-<footer><p data-t="footer"></p></footer>
+<footer class="wrap"><p data-t="footer"></p></footer>
 <script src="engine.js"></script>
 <script src="app.js"></script>
 </body>

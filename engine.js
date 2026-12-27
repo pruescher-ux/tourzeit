@@ -186,46 +186,81 @@
 
   var DEFAULTS = { halfLife: 270, pauseHalfLife: 730, footPause: 0.15, floor: 0.02 };
 
+  // opt.tempo: 'fast' | 'usual' | 'easy' – schnellstes Drittel, alle oder langsamstes Drittel vergleichbarer Touren
+  // opt.pauseHours: geplante Pause in Stunden (nur Rad/Laufen); ohne Angabe steckt die Streuung der Pausen in der Spanne
   function predict(tours, km, hm, opt) {
     opt = Object.assign({}, DEFAULTS, opt || {});
-    if (tours.length < (opt.min || MIN_TOURS)) return null;
+    if (tours.length < MIN_TOURS) return null;
     var foot = onFoot(tours[0].sport), now = opt.now || Date.now();
     var y = tours.map(function (t) { return foot ? t.elapsed : t.moving; });
     var sim = tours.map(function (t) {
       var dl = Math.log(t.km / km) / 0.5, dg = (t.hm / t.km - hm / km) / (foot ? 40 : 8);
       return Math.exp(-(dl * dl + dg * dg) / 2);
     });
-    var age = tours.map(function (t) { return isNaN(t.t) ? 730 : Math.max(0, (now - t.t) / DAY); });
+    var age = tours.map(function (t) { return isNaN(t.t) || t.t == null ? 730 : Math.max(0, (now - t.t) / DAY); });
     var near = sim.map(function (s, i) { return (s + opt.floor) * Math.pow(0.5, age[i] / opt.halfLife); });
     var f = fit(tours, y, near.map(function (w, i) { return w / (y[i] * y[i]); }));
+    function model(t) { return f.a * t.km + f.b * t.hm / 1000; }
     var base = f.a * km + f.b * hm / 1000;
 
-    // Wie lagen vergleichbare Touren gegenüber der Formel? Ergibt Feinkorrektur und Spanne.
-    var ratio = tours.map(function (t, i) { return y[i] / (f.a * t.km + f.b * t.hm / 1000); });
-    var mid = quantile(ratio, near, 0.5);
-    var main = base * mid;
-    var net, gross, pause, lo, hi;
+    // Jede Tour auf die geplante umgerechnet: gleiche Form und Pausen, andere Strecke
+    var main = tours.map(function (t, i) { return y[i] / model(t) * base; });
+    var total = tours.map(function (t) { return t.elapsed / model(t) * base; });
+
+    var w = near;
+    if (opt.tempo === 'fast' || opt.tempo === 'easy') {
+      var cut = quantile(main, near, opt.tempo === 'fast' ? 1 / 3 : 2 / 3);
+      w = near.map(function (k, i) { return (opt.tempo === 'fast' ? main[i] <= cut : main[i] >= cut) ? k : 0; });
+    }
+    var mid = quantile(main, w, 0.5), net, gross, spread, add = 0, breaks = null, share = null;
     if (foot) {
-      gross = main; pause = opt.footPause; net = gross * (1 - pause);
-      lo = base * quantile(ratio, near, 0.1); hi = base * quantile(ratio, near, 0.9);
+      gross = mid; net = gross * (1 - opt.footPause); spread = main; share = 1 - opt.footPause;
     } else {
       var wp = sim.map(function (s, i) { return (s + opt.floor) * Math.pow(0.5, age[i] / opt.pauseHalfLife); });
-      var q = tours.map(function (t) { return t.elapsed / t.moving; });
-      net = main; gross = net * quantile(q, wp, 0.5); pause = 1 - net / gross;
-      var all = tours.map(function (t, i) { return t.elapsed / (f.a * t.km + f.b * t.hm / 1000); });
-      lo = Math.min(gross, base * quantile(all, near, 0.1)); hi = Math.max(gross, base * quantile(all, near, 0.9));
+      var q = tours.map(function (t) { return t.elapsed / t.moving - 1; });
+      breaks = { short: mid * quantile(q, wp, 0.25), usual: mid * quantile(q, wp, 0.5), long: mid * quantile(q, wp, 0.75) };
+      net = mid; share = 1;
+      if (opt.pauseHours != null) { add = opt.pauseHours; gross = net + add; spread = main; }
+      else {
+        // Offene Pause: Ihre Streuung überwiegt, daher zählen alle Touren, nur auf das gewählte Tempo verschoben
+        var shift = mid / quantile(main, near, 0.5);
+        gross = net + breaks.usual; band.w = near; spread = total.map(function (v) { return v * shift; });
+      }
     }
-    var similar = tours.map(function (t, i) { return { tour: t, sim: sim[i], rank: sim[i] * Math.pow(0.5, age[i] / 1460) }; })
-      .sort(function (a, b) { return b.rank - a.rank; }).slice(0, 5);
+    function band(lo, hi) { return [Math.min(gross, quantile(spread, band.w || w, lo) + add), Math.max(gross, quantile(spread, band.w || w, hi) + add)]; }
+
+    var order = tours.map(function (t, i) {
+      return { tour: t, scaled: spread[i] + add, rank: sim[i] * Math.pow(0.5, age[i] / 1460), sim: sim[i], used: (band.w || w)[i] > 0 };
+    }).sort(function (a, b) { return b.rank - a.rank; });
     var kmMax = Math.max.apply(null, tours.map(function (t) { return t.km; }));
     var hmMax = Math.max.apply(null, tours.map(function (t) { return t.hm; }));
+    var k = mid / base * share;
     return {
-      net: net, gross: gross, pause: gross - net, pauseShare: pause, low: lo, high: hi, foot: foot, n: tours.length,
-      support: sim.reduce(function (a, b) { return a + b; }, 0), similar: similar,
+      net: net, gross: gross, pause: gross - net, breaks: breaks, half: band(0.25, 0.75), most: band(0.1, 0.9),
+      netMost: [quantile(main, w, 0.1) * share, quantile(main, w, 0.9) * share],
+      // Aufteilung der Bewegungszeit; ohne trennbare Kosten bleibt sie leer
+      split: f.a > 0 && f.b > 0 ? { distance: f.a * km * k, climb: f.b * hm / 1000 * k } : null,
+      per10km: f.a * 10 * mid / base, per100hm: f.b * 0.1 * mid / base,
+      foot: foot, n: tours.length, support: sim.reduce(function (a, b) { return a + b; }, 0),
+      similar: order.slice(0, 5), cloud: order.filter(function (o) { return o.sim > 0.15; }).slice(0, 40),
       beyond: km > kmMax * 1.1 || hm > hmMax * 1.1
     };
   }
 
+  // Treffsicherheit: die letzten Touren nachträglich prognostizieren, jeweils nur mit den Touren davor
+  function backtest(tours, count) {
+    var d = tours.filter(function (t) { return t.t != null && !isNaN(t.t); }).sort(function (a, b) { return a.t - b.t; });
+    var net = [], gross = [], known = [];
+    for (var i = Math.max(2 * MIN_TOURS, d.length - (count || 40)); i < d.length; i++) {
+      var t = d[i], p = predict(d.slice(0, i), t.km, t.hm, { now: t.t });
+      net.push(Math.abs(p.net / t.moving - 1)); gross.push(Math.abs(p.gross / t.elapsed - 1));
+      known.push(Math.abs((p.net + t.elapsed - t.moving) / t.elapsed - 1));
+    }
+    if (net.length < 10) return null;
+    var one = net.map(function () { return 1; });
+    return { n: net.length, net: quantile(net, one, 0.5), gross: quantile(gross, one, 0.5), known: quantile(known, one, 0.5) };
+  }
+
   return { parseCsv: parseCsv, num: num, detectColumns: detectColumns, classify: classify, build: build, choices: choices,
-    select: select, predict: predict, COLUMNS: COLUMNS, REQUIRED: REQUIRED, MIN_TOURS: MIN_TOURS, DEFAULTS: DEFAULTS };
+    select: select, predict: predict, backtest: backtest, COLUMNS: COLUMNS, REQUIRED: REQUIRED, MIN_TOURS: MIN_TOURS, DEFAULTS: DEFAULTS };
 });
