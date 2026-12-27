@@ -73,7 +73,7 @@ select { font: inherit; font-weight: 600; color: inherit; width: 100%; min-heigh
 .drop:has(:focus-visible) .drop-in { background: var(--white); }
 
 /* Boden: Feineinstellung */
-.ground { background: var(--ground); color: var(--white); padding-block: .75rem 2.25rem; }
+.ground { position: relative; z-index: 1; margin-top: -2px; background: var(--ground); color: var(--white); padding-block: .75rem 2.25rem; }
 .ground :focus-visible, .seg:has(:focus-visible) { outline-color: var(--sign); }
 [data-view="start"] #planGround, [data-view="planner"] #startGround, body:not([data-view="planner"]) #more { display: none; }
 .two { display: grid; gap: 2rem 4rem; }
