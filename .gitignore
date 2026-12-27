@@ -1,0 +1,9 @@
+# Persönliche Strava-Exporte gehören nicht ins Repository
+*.csv
+*.zip
+*.fit
+*.gpx
+*.tcx
+*.fit.gz
+*.gpx.gz
+*.tcx.gz

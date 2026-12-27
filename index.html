@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- connect-src 'none': Der Browser verbietet dieser Seite jede Datenübertragung. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Tourzeit</title>
+<meta name="description" content="Berechnet aus deinen eigenen Strava-Aktivitäten, wie lange deine nächste Tour dauert.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 8h19l9 8-9 8H2z' fill='%23ffc814' stroke='%2316211d' stroke-width='2.5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <span class="brand">Tourzeit</span>
+  <div class="lang" role="group" aria-label="Sprache / Language">
+    <button type="button" data-lang="de">Deutsch</button>
+    <button type="button" data-lang="en">English</button>
+  </div>
+</header>
+
+<main>
+  <section id="start" class="start">
+    <div class="intro">
+      <h1 data-t="h1"></h1>
+      <p class="lead" data-t="lead"></p>
+    </div>
+    <div class="load">
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".csv,.zip,text/csv,application/zip">
+        <span class="drop-in">
+          <strong data-t="dropTitle"></strong>
+          <span data-t="dropText"></span>
+        </span>
+      </label>
+      <p id="status" class="status" role="status"></p>
+      <p class="private" data-t="private"></p>
+    </div>
+    <div class="howto">
+      <h2 data-t="howTitle"></h2>
+      <ol>
+        <li data-t="how1"></li>
+        <li data-t="how2"></li>
+        <li data-t="how3"></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="mapping" class="mapping" hidden>
+    <h1 data-t="mapTitle"></h1>
+    <p class="lead" data-t="mapLead"></p>
+    <h2 data-t="mapCols"></h2>
+    <div id="mapCols" class="maplist"></div>
+    <h2 data-t="mapTypes"></h2>
+    <div id="mapTypes" class="maplist"></div>
+    <p><button type="button" class="btn" id="mapGo" data-t="mapGo"></button></p>
+  </section>
+
+  <section id="planner" class="planner" hidden>
+    <form id="form" class="plan" autocomplete="off">
+      <h1 data-t="planTitle"></h1>
+      <div class="nums">
+        <label class="numfield"><span data-t="dist"></span>
+          <span class="box"><input id="km" type="text" inputmode="decimal" maxlength="6"><span class="unit">km</span></span></label>
+        <label class="numfield"><span data-t="climb"></span>
+          <span class="box"><input id="hm" type="text" inputmode="numeric" maxlength="6"><span class="unit" data-t="hmUnit"></span></span></label>
+      </div>
+      <div id="picks"></div>
+      <p id="few" class="note"></p>
+    </form>
+
+    <div class="result" aria-live="polite">
+      <div class="post" id="post">
+        <div class="sign big"><div class="face"><span class="lbl" id="lblGross"></span><span class="time" id="gross"></span></div></div>
+        <div class="sign"><div class="face"><span class="lbl" id="lblNet"></span><span class="time" id="net"></span></div></div>
+        <div class="sign plate"><div class="face"><span class="lbl" data-t="pause"></span><span class="time" id="pause"></span></div></div>
+      </div>
+      <p id="range" class="range"></p>
+      <p id="warn" class="warn" hidden></p>
+      <div id="footBox" class="foot" hidden>
+        <label for="footPause"><span data-t="footPause"></span> <output id="footOut"></output></label>
+        <input type="range" id="footPause" min="0" max="40" step="1">
+        <p class="note" data-t="footNote"></p>
+      </div>
+    </div>
+
+    <div class="similar">
+      <h2 data-t="simTitle"></h2>
+      <div class="scroll"><table>
+        <thead><tr><th data-t="thTour"></th><th data-t="thDate"></th><th class="r">km</th><th class="r" data-t="hmUnit"></th><th class="r" id="thNet"></th><th class="r" data-t="thGross"></th></tr></thead>
+        <tbody id="simBody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="data">
+      <h2 data-t="dataTitle"></h2>
+      <p id="used"></p>
+      <ul id="skipped"></ul>
+      <label class="check"><input type="checkbox" id="keep"> <span data-t="keep"></span></label>
+      <p class="note" data-t="keepNote"></p>
+      <p><button type="button" class="btn quiet" id="reset" data-t="reset"></button></p>
+    </div>
+
+    <details class="method">
+      <summary data-t="methodTitle"></summary>
+      <p data-t="method1"></p><p data-t="method2"></p><p data-t="method3"></p>
+    </details>
+  </section>
+</main>
+
+<footer><p data-t="footer"></p></footer>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
